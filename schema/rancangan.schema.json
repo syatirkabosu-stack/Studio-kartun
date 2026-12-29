@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rancangan Video Studio Kartun",
+  "type": "object",
+  "required": [
+    "versi",
+    "judul",
+    "ringkasan",
+    "format",
+    "fps",
+    "durasi_total",
+    "suasana",
+    "bidikan",
+    "aset_kurang"
+  ],
+  "properties": {
+    "versi": {
+      "const": 1
+    },
+    "judul": {
+      "type": "string"
+    },
+    "ringkasan": {
+      "type": "string"
+    },
+    "format": {
+      "enum": [
+        "9:16",
+        "16:9"
+      ]
+    },
+    "fps": {
+      "const": 24
+    },
+    "durasi_total": {
+      "enum": [
+        15,
+        30,
+        45,
+        60
+      ]
+    },
+    "suasana": {
+      "enum": [
+        "pagi",
+        "siang",
+        "sore",
+        "malam"
+      ]
+    },
+    "bidikan": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "nomor",
+          "durasi",
+          "latar",
+          "lokasi",
+          "aksi",
+          "tokoh",
+          "benda",
+          "kamera",
+          "suara",
+          "sambungan"
+        ],
+        "properties": {
+          "nomor": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "durasi": {
+            "type": "number",
+            "minimum": 2,
+            "maximum": 8
+          },
+          "latar": {
+            "type": "string"
+          },
+          "lokasi": {
+            "type": "string"
+          },
+          "aksi": {
+            "type": "string"
+          },
+          "tokoh": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "nama",
+                "posisi",
+                "jarak",
+                "menghadap",
+                "gerakan",
+                "ekspresi"
+              ],
+              "properties": {
+                "nama": {
+                  "type": "string"
+                },
+                "posisi": {
+                  "enum": [
+                    "kiri",
+                    "tengah",
+                    "kanan"
+                  ]
+                },
+                "jarak": {
+                  "enum": [
+                    "dekat",
+                    "sedang",
+                    "jauh"
+                  ]
+                },
+                "menghadap": {
+                  "type": "string"
+                },
+                "gerakan": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "nama",
+                      "mulai",
+                      "selesai"
+                    ],
+                    "properties": {
+                      "nama": {
+                        "type": "string"
+                      },
+                      "mulai": {
+                        "type": "number"
+                      },
+                      "selesai": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                },
+                "ekspresi": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "nama",
+                      "mulai",
+                      "selesai"
+                    ],
+                    "properties": {
+                      "nama": {
+                        "type": "string"
+                      },
+                      "mulai": {
+                        "type": "number"
+                      },
+                      "selesai": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "benda": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "kamera": {
+            "type": "object",
+            "required": [
+              "ukuran",
+              "sudut",
+              "lensa_mm",
+              "gerak",
+              "fokus"
+            ],
+            "properties": {
+              "ukuran": {
+                "type": "string"
+              },
+              "sudut": {
+                "type": "string"
+              },
+              "lensa_mm": {
+                "type": "number"
+              },
+              "gerak": {
+                "type": "string"
+              },
+              "fokus": {
+                "type": "string"
+              }
+            }
+          },
+          "suara": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "nama",
+                "mulai"
+              ],
+              "properties": {
+                "nama": {
+                  "type": "string"
+                },
+                "mulai": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "sambungan": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "aset_kurang": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}
