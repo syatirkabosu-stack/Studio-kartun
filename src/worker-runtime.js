@@ -26,6 +26,12 @@ export default {
    const token=crypto.randomUUID(),id=await sha(token+env.KUNCI_SESI);await env.DB.prepare("INSERT INTO users_session VALUES(?,?,?)").bind(id,now()+604800,now()).run();return new Response(JSON.stringify({ok:true}),{headers:{"Content-Type":"application/json","Set-Cookie":"studio_session="+token+"; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=604800"}});
   }
   if(p==="/api/logout"&&req.method==="POST"){const id=await authSession(req,env);if(id)await env.DB.prepare("DELETE FROM users_session WHERE id=?").bind(id).run();return new Response("{}",{headers:{"Content-Type":"application/json","Set-Cookie":"studio_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"}});}
+  if(p==="/api/pc/status"&&req.method==="GET"){
+   const session=await authSession(req,env);
+   if(!session)return json({error:"Silakan masuk"},401);
+   const status=await env.DB.prepare("SELECT last_seen,state FROM pc_status WHERE id='pc'").first();
+   return json(status||{state:"offline"});
+  }
   if(p.startsWith("/api/pc/")){
    if(!await pcAuth(req,env))return json({error:"PC_TOKEN tidak valid"},401);
    if(p==="/api/pc/hadir"&&req.method==="POST"){await env.DB.prepare("INSERT INTO pc_status VALUES('pc',?,'online') ON CONFLICT(id) DO UPDATE SET last_seen=excluded.last_seen,state='online'").bind(now()).run();return json({ok:true});}
