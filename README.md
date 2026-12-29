@@ -1,12 +1,29 @@
 # STUDIO KARTUN
-Aplikasi rancangan cerita animasi; rendering Blender hanya di PC lokal.
+Studio rancangan cerita animasi; Blender dan render video tetap berjalan di PC lokal.
 
-## Setup
-1. Buat D1 studio-kartun dan isi database_id di wrangler.toml.
-2. Jalankan npm install.
-3. Jalankan npx wrangler d1 migrations apply studio-kartun --remote.
-4. Masukkan secrets KATA_SANDI, KUNCI_SESI, PC_TOKEN melalui Wrangler. Jangan commit secret.
-5. npm run deploy.
-6. Atur Cron Trigger 5 menit untuk pemeriksaan PC terputus.
+## Deploy
+- URL Worker: https://studio-kartun.syatirkabosu.workers.dev
+- Branch source: studio-kartun-build
+- Cloudflare Workers + Static Assets, D1, Workers AI Qwen.
+- D1 database bernama studio-kartun (region APAC).
+- Model AI: @cf/qwen/qwen3.8-27b.
 
-Lihat SERAH_TERIMA.md untuk fitur yang belum lengkap.
+## Rahasia wajib
+Tambahkan tiga secret pada Cloudflare Dashboard: Workers & Pages > studio-kartun > Settings > Variables and Secrets > Add > Secret:
+- KATA_SANDI
+- KUNCI_SESI
+- PC_TOKEN
+
+Isi nilai rahasia sendiri, lalu Deploy. Jangan simpan di GitHub atau kirim lewat chat.
+
+## Setup PC
+Set STUDIO_URL=https://studio-kartun.syatirkabosu.workers.dev dan PC_TOKEN dengan nilai sama seperti secret Cloudflare. Jalankan pc/penghubung.py. Gunakan --uji untuk alur simulasi setelah secret aktif dan ada pekerjaan di antrean.
+
+## Development
+npm install
+npm test
+npm run typecheck
+npx wrangler d1 migrations apply studio-kartun --remote
+npm run deploy
+
+Catatan: runtime yang terpasang sekarang adalah src/worker-runtime.js. Tahap Blender sengaja belum dibuat. Lihat SERAH_TERIMA.md untuk batasan dan tes yang belum selesai.
