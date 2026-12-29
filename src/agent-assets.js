@@ -18,7 +18,19 @@ export function selectAgentAssets(assets, options = {}) {
   const profile = PROFILES[agent] || PROFILES.pemeriksa;
   const ideaWords = [...new Set(words(options.idea || ""))];
   const previousText = " " + normalize(JSON.stringify(options.previous || [])) + " ";
-  const ranked = (Array.isArray(assets) ? assets : []).map((asset, index) => {
+  const seen = new Set();
+  const uniqueAssets = [];
+  for (const asset of (Array.isArray(assets) ? assets : [])) {
+    const kind = normalize(asset.kind ?? asset.jenis ?? "");
+    const name = normalize(asset.name ?? asset.nama ?? "");
+    const file = normalize(asset.file ?? "");
+    if (!kind || !name || !file || kind.startsWith("#") || name === "nama") continue;
+    const key = name + "|" + file;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    uniqueAssets.push(asset);
+  }
+  const ranked = uniqueAssets.map((asset, index) => {
     const kind = normalize(asset.kind ?? asset.jenis ?? "");
     const name = normalize(asset.name ?? asset.nama ?? "");
     const full = normalize([asset.kind, asset.name, asset.description, asset.file].join(" "));
