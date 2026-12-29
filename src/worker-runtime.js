@@ -63,7 +63,7 @@ export default {
    const selectedAssets=selectAgentAssets(catalog,{agent:key,idea:project.idea,previous,limit:60});
    const input=JSON.stringify({ide:project.idea,durasi:project.duration,format:project.format,suasana:project.mood,katalog:selectedAssets,jumlah_aset_dipilih:selectedAssets.length,jumlah_aset_total_katalog:catalog.length,hasil_sebelumnya:previous});
    let out=null,err=null;
-   for(let i=0;i<2;i++){try{out=await env.AI.run(env.MODEL_AI||MODEL_AI,{messages:[{role:"system",content:systemPrompt},{role:"user",content:input}],max_tokens:1800});break;}catch(e){err=String(e);}}
+   for(let i=0;i<2;i++){try{out=await env.AI.run(env.MODEL_AI||MODEL_AI,{messages:[{role:"system",content:systemPrompt},{role:"user",content:input}],reasoning_effort:"low",max_tokens:1800});break;}catch(e){err=String(e);}}
    if(!out)return json({error:"Workers AI gagal setelah 1 kali percobaan ulang. Data sebelumnya tetap disimpan.",detail:err},503);
    const value=String(out.response||out.result||"").trim().replace(new RegExp("^\\x60\\x60\\x60(?:json)?\\s*"),"").replace(new RegExp("\\x60\\x60\\x60\\s*$"),"");
    const modelUsage=out.usage||{};
