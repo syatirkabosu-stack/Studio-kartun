@@ -1,5 +1,5 @@
 name = "studio-kartun"
-main = "src/index.ts"
+main = "src/worker-runtime.js"
 compatibility_date = "2026-12-29"
 workers_dev = true
 
@@ -7,6 +7,7 @@ workers_dev = true
 directory = "./public"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
+run_worker_first = true
 
 [ai]
 binding = "AI"
@@ -19,4 +20,9 @@ migrations_dir = "migrations"
 
 [vars]
 MODEL_AI = "@cf/qwen/qwen3.8-27b"
-SESSION_DAYS = "7"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[secrets]
+required = ["KATA_SANDI", "KUNCI_SESI", "PC_TOKEN"]
