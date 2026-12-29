@@ -34,8 +34,12 @@ export default {
   }
   if(p==="/api/pc/status"){const s=await env.DB.prepare("SELECT last_seen,state FROM pc_status WHERE id='pc'").first();return json(s||{state:"offline"});}
   const session=await authSession(req,env);
+  if(p==="/login"||p==="/login.html"){
+   if(session)return Response.redirect(new URL("/",req.url),302);
+   return serveAsset(req,env,"/login");
+  }
   if(!session){
-   if(p==="/"||p==="/index.html")return serveAsset(req,env,"/login.html");
+   if(p==="/"||p==="/index.html")return serveAsset(req,env,"/login");
    if(p.startsWith("/api/"))return json({error:"Silakan masuk"},401);
    return serveAsset(req,env,p);
   }
@@ -57,7 +61,7 @@ export default {
   if(p==="/api/images"&&req.method==="GET"){const id=u.searchParams.get("job_id");if(!id)return json({error:"job_id dibutuhkan"},400);const rows=await env.DB.prepare("SELECT id,mime,created_at FROM test_images WHERE job_id=? ORDER BY id").bind(id).all();return json(rows);}
   if(p==="/api/image"&&req.method==="GET"){const id=u.searchParams.get("id");const row=await env.DB.prepare("SELECT mime,data FROM test_images WHERE id=?").bind(id).first();if(!row)return new Response("Tidak ditemukan",{status:404});return new Response(row.data,{headers:{"Content-Type":row.mime,"Cache-Control":"no-store"}});}
   if(p==="/api/pc/status")return json(await env.DB.prepare("SELECT last_seen,state FROM pc_status WHERE id='pc'").first());
-  if(p==="/")return serveAsset(req,env,"/index.html");
+  if(p==="/"||p==="/index.html")return serveAsset(req,env,"/");
   return serveAsset(req,env,p);
  },
  async scheduled(controller,env){await env.DB.prepare("UPDATE jobs SET status='pc_terputus',message='PC tidak memberi kabar lebih dari 30 menit',updated_at=? WHERE status='taken' AND taken_at<?").bind(now(),now()-1800).run();}
