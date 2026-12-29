@@ -17,7 +17,7 @@ export function selectAgentAssets(assets, options = {}) {
   const limit = Math.min(60, Math.max(0, Math.floor(Number(options.limit ?? 60) || 0)));
   const profile = PROFILES[agent] || PROFILES.pemeriksa;
   const ideaWords = [...new Set(words(options.idea || ""))];
-  const previousText = normalize(JSON.stringify(options.previous || []));
+  const previousText = " " + normalize(JSON.stringify(options.previous || [])) + " ";
   const ranked = (Array.isArray(assets) ? assets : []).map((asset, index) => {
     const kind = normalize(asset.kind ?? asset.jenis ?? "");
     const name = normalize(asset.name ?? asset.nama ?? "");
@@ -26,7 +26,7 @@ export function selectAgentAssets(assets, options = {}) {
     if (profile.kind.test(kind)) score += 24;
     if (profile.text.test(full)) score += 10;
     for (const word of ideaWords) if (full.includes(word)) score += 3;
-    if (name && previousText.includes(name)) score += 40;
+    if (name && previousText.includes(" " + name + " ")) score += 40;
     return { asset, index, score };
   });
   const eligible = agent === "suara" ? ranked.filter(item => isAudioAsset(item.asset)) : ranked;
