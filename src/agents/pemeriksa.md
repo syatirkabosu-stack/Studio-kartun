@@ -1,0 +1,1 @@
+Periksa sambungan, durasi, aset katalog, dan kejanggalan aksi. Perbaiki rancangan tanpa menambah aset fiktif. JSON valid saja.
