@@ -1,3 +1,4 @@
+import { selectAgentAssets } from "./agent-assets.js";
 const MODEL_AI = "@cf/qwen/qwen3.8-27b";
 const AGENTS = ["penulis","sutradara","kameramen","suara","pemeriksa"];
 const json = (data,status=200)=>Response.json(data,{status});
@@ -49,12 +50,41 @@ export default {
   const ag=p.match(/^\/api\/projects\/([^/]+)\/agent\/([^/]+)$/);
   if(ag&&req.method==="POST"){
    const key=ag[2];if(!AGENTS.includes(key))return json({error:"Agent tidak dikenal"},400);const project=await env.DB.prepare("SELECT * FROM projects WHERE id=?").bind(ag[1]).first();if(!project)return json({error:"Proyek tidak ditemukan"},404);
-   const assets=await env.DB.prepare("SELECT kind,name,file,duration,description FROM assets WHERE is_example=0").all();const prev=await env.DB.prepare("SELECT agent_key,result_json FROM agent_runs WHERE project_id=? AND result_json IS NOT NULL ORDER BY updated_at").bind(ag[1]).all();const pr=await serveAsset(req,env,"/agents/"+key+".md");if(!pr.ok)return json({error:"Prompt agent tidak ditemukan"},500);const prompt=await pr.text();const input=JSON.stringify({ide:project.idea,durasi:project.duration,format:project.format,suasana:project.mood,katalog:assets.results,hasil_sebelumnya:prev.results});
-   let out=null,err=null;for(let i=0;i<2;i++){try{out=await env.AI.run(env.MODEL_AI||MODEL_AI,{messages:[{role:"system",content:prompt+" Balas JSON valid saja, tanpa markdown. Jangan membuat aset di luar katalog. Maksimum keluaran 1800 token."},{role:"user",content:input}],max_tokens:1800});break;}catch(e){err=String(e);}}
+   const assets=await env.DB.prepare("SELECT kind,name,file,duration,description FROM assets WHERE is_example=0").all();
+   const catalog=assets.results||[];
+   const prev=await env.DB.prepare("SELECT agent_key,result_json FROM agent_runs WHERE project_id=? AND result_json IS NOT NULL ORDER BY updated_at").bind(ag[1]).all();
+   const previous=prev.results||[];
+   const pr=await serveAsset(req,env,"/agents/"+key+".md");
+   if(!pr.ok)return json({error:"Prompt agent tidak ditemukan"},500);
+   const prompt=await pr.text();
+   const systemPrompt=prompt+" Balas JSON valid saja, tanpa markdown. Jangan membuat aset di luar katalog. Maksimum keluaran 1800 token.";
+   const selectedAssets=selectAgentAssets(catalog,{agent:key,idea:project.idea,previous,limit:60});
+   const input=JSON.stringify({ide:project.idea,durasi:project.duration,format:project.format,suasana:project.mood,katalog:selectedAssets,jumlah_aset_dipilih:selectedAssets.length,jumlah_aset_total_katalog:catalog.length,hasil_sebelumnya:previous});
+   let out=null,err=null;
+   for(let i=0;i<2;i++){try{out=await env.AI.run(env.MODEL_AI||MODEL_AI,{messages:[{role:"system",content:systemPrompt},{role:"user",content:input}],max_tokens:1800});break;}catch(e){err=String(e);}}
    if(!out)return json({error:"Workers AI gagal setelah 1 kali percobaan ulang. Data sebelumnya tetap disimpan.",detail:err},503);
-   let value=String(out.response||out.result||"").trim().replace(/^\u0060\u0060\u0060(?:json)?\s*/,"").replace(/\u0060\u0060\u0060\s*$/,"");let parsed;try{parsed=JSON.parse(value)}catch{return json({error:"JSON dari agent rusak. Hasil tidak disimpan; ulangi agent ini."},502);}
-   const errors=validate(parsed,assets.results);if(errors.length)return json({error:"Rancangan tidak lolos validasi",details:errors},422);
-   await env.DB.prepare("UPDATE agent_runs SET status='done',result_json=?,error=NULL,updated_at=? WHERE project_id=? AND agent_key=?").bind(JSON.stringify(parsed),now(),ag[1],key).run();await env.DB.prepare("UPDATE projects SET design_json=?,updated_at=? WHERE id=?").bind(JSON.stringify(parsed),now(),ag[1]).run();return json({result:parsed});
+   const value=String(out.response||out.result||"").trim().replace(/^\\u0060\\u0060\\u0060(?:json)?\\s*/,"").replace(/\\u0060\\u0060\\u0060\\s*$/,"");
+   const modelUsage=out.usage||{};
+   const estimateTokens=s=>Math.ceil(String(s||"").length/3.6);
+   const actualInput=Number(modelUsage.prompt_tokens),actualOutput=Number(modelUsage.completion_tokens),actualTotal=Number(modelUsage.total_tokens);
+   const hasActual=Number.isFinite(actualInput)&&actualInput>0&&Number.isFinite(actualOutput)&&actualOutput>=0;
+   const inputTokens=hasActual?actualInput:estimateTokens(systemPrompt)+estimateTokens(input)+12;
+   const outputTokens=hasActual?actualOutput:estimateTokens(value);
+   const totalTokens=hasActual&&Number.isFinite(actualTotal)&&actualTotal>0?actualTotal:inputTokens+outputTokens;
+   const usage={assets_sent:selectedAssets.length,catalog_total:catalog.length,input_tokens:inputTokens,output_tokens:outputTokens,total_tokens:totalTokens,source:hasActual?"workers_ai_usage":"estimate_chars_div_3_6"};
+   let parsed;
+   try{parsed=JSON.parse(value);}catch{
+    await env.DB.prepare("UPDATE agent_runs SET status='error',error=?,input_tokens=?,output_tokens=?,total_tokens=?,assets_sent=?,token_source=?,updated_at=? WHERE project_id=? AND agent_key=?").bind("JSON dari agent rusak",inputTokens,outputTokens,totalTokens,selectedAssets.length,usage.source,now(),ag[1],key).run();
+    return json({error:"JSON dari agent rusak. Hasil tidak disimpan; ulangi agent ini.",usage},502);
+   }
+   const errors=validate(parsed,catalog);
+   if(errors.length){
+    await env.DB.prepare("UPDATE agent_runs SET status='error',error=?,input_tokens=?,output_tokens=?,total_tokens=?,assets_sent=?,token_source=?,updated_at=? WHERE project_id=? AND agent_key=?").bind(JSON.stringify(errors),inputTokens,outputTokens,totalTokens,selectedAssets.length,usage.source,now(),ag[1],key).run();
+    return json({error:"Rancangan tidak lolos validasi",details:errors,usage},422);
+   }
+   await env.DB.prepare("UPDATE agent_runs SET status='done',result_json=?,error=NULL,input_tokens=?,output_tokens=?,total_tokens=?,assets_sent=?,token_source=?,updated_at=? WHERE project_id=? AND agent_key=?").bind(JSON.stringify(parsed),inputTokens,outputTokens,totalTokens,selectedAssets.length,usage.source,now(),ag[1],key).run();
+   await env.DB.prepare("UPDATE projects SET design_json=?,updated_at=? WHERE id=?").bind(JSON.stringify(parsed),now(),ag[1]).run();
+   return json({result:parsed,usage});
   }
   if(p==="/api/jobs"&&req.method==="GET")return json(await env.DB.prepare("SELECT j.*,p.idea,p.design_json FROM jobs j JOIN projects p ON p.id=j.project_id ORDER BY j.updated_at DESC").all());
   if(p==="/api/jobs"&&req.method==="POST"){const b=await readJson(req),project=await env.DB.prepare("SELECT id,design_json FROM projects WHERE id=?").bind(b?.project_id).first();if(!project||!project.design_json)return json({error:"Rancangan belum tersedia"},400);const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO jobs(id,project_id,status,updated_at) VALUES(?,?,'waiting',?)").bind(id,b.project_id,now()).run();await env.DB.prepare("UPDATE projects SET status='queued',updated_at=? WHERE id=?").bind(now(),b.project_id).run();return json({id,status:"waiting"},201);}
