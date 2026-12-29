@@ -2,9 +2,9 @@ CREATE TABLE IF NOT EXISTS users_session (id TEXT PRIMARY KEY, expires_at INTEGE
 CREATE TABLE IF NOT EXISTS assets (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, name TEXT NOT NULL, file TEXT NOT NULL, duration TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', is_example INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS assets_kind ON assets(kind);
 CREATE TABLE IF NOT EXISTS projects (id TEXT PRIMARY KEY, idea TEXT NOT NULL, duration INTEGER NOT NULL, format TEXT NOT NULL, mood TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft', design_json TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS agent_runs (project_id TEXT NOT NULL, agent_key TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'waiting', result_json TEXT, error TEXT, updated_at INTEGER NOT NULL, PRIMARY KEY(project_id,agent_key));
+CREATE TABLE IF NOT EXISTS agent_runs (project_id TEXT NOT NULL, agent_key TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'waiting', result_json TEXT, error TEXT, input_tokens INTEGER, output_tokens INTEGER, total_tokens INTEGER, assets_sent INTEGER, token_source TEXT, updated_at INTEGER NOT NULL, PRIMARY KEY(project_id,agent_key));
 CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, project_id TEXT NOT NULL UNIQUE, status TEXT NOT NULL DEFAULT 'waiting', percent INTEGER NOT NULL DEFAULT 0, message TEXT NOT NULL DEFAULT '', pc_id TEXT, taken_at INTEGER, updated_at INTEGER NOT NULL);
-CREATE INDEX IF NOT EXISTS jobs_status ON jobs(status,created_at);
+CREATE INDEX IF NOT EXISTS jobs_status ON jobs(status,updated_at);
 CREATE TABLE IF NOT EXISTS test_images (id INTEGER PRIMARY KEY AUTOINCREMENT, job_id TEXT NOT NULL, mime TEXT NOT NULL, data BLOB NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS pc_status (id TEXT PRIMARY KEY, last_seen INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'online');
 CREATE TABLE IF NOT EXISTS login_attempts (ip_hash TEXT PRIMARY KEY, count INTEGER NOT NULL, window_start INTEGER NOT NULL);
