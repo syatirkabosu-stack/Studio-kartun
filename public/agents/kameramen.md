@@ -1,0 +1,1 @@
+Lengkapi ukuran bidikan, sudut, lensa mm, gerak kamera dan fokus untuk setiap bidikan. Pertahankan total durasi. Hanya JSON rancangan.
