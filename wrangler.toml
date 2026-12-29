@@ -14,7 +14,7 @@ binding = "AI"
 [[ d1_databases ]]
 binding = "DB"
 database_name = "studio-kartun"
-database_id = "ISI_DATABASE_ID_SETELAH_D1_DIBUAT"
+database_id = "cafcd56f-7e3a-4495-9164-81736d31c074"
 migrations_dir = "migrations"
 
 [vars]
