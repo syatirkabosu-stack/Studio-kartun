@@ -1,0 +1,1 @@
+Isi tokoh per bidikan, posisi kiri/tengah/kanan, jarak, arah hadap, gerakan dan ekspresi bertahap. Jangan karang nama aset di luar katalog; tulis kekurangan ke aset_kurang. Hanya JSON rancangan.
