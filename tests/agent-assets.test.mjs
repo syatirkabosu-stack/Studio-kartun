@@ -26,3 +26,11 @@ test("aset yang sudah disebut rancangan sebelumnya diprioritaskan",()=>{
 test("katalog kecil dikirim seluruhnya tanpa melebihi batas",()=>{
   assert.equal(selectAgentAssets(assets.slice(0,12),{agent:"penulis"}).length,12);
 });
+
+test("baris judul dan duplikasi tidak memakai slot aset",()=>{
+  const duplicate=[{kind:"# jenis",name:"nama",file:"file",description:"header"},
+    {kind:"tokoh",name:"Syatir",file:"tokoh/syatir.glb",description:"karakter"},
+    {kind:"tokoh",name:"Syatir",file:"tokoh/syatir.glb",description:"karakter"}];
+  assert.equal(selectAgentAssets(duplicate,{agent:"penulis"}).length,1);
+  assert.equal(selectAgentAssets(duplicate,{agent:"penulis"})[0].name,"Syatir");
+});
