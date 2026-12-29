@@ -1,0 +1,1 @@
+Lengkapi suara dan efek per bidikan menggunakan katalog suara. Musik/efek yang tidak tersedia masuk aset_kurang. Hanya JSON rancangan.
