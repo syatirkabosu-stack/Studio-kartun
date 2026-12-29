@@ -28,13 +28,20 @@ def uji():
     with open(os.path.join(ROOT,job["id"],"rancangan.json"),"w",encoding="utf-8") as f:json.dump(job["rancangan"],f,ensure_ascii=False,indent=2)
     for status,pesan_pct,pesan in stages:request("/api/pc/pekerjaan/"+job["id"]+"/status",data={"status":status,"persen":pesan_pct,"pesan":pesan});print(status,pesan_pct,pesan)
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--uji",action="store_true");a=p.parse_args()
+    p=argparse.ArgumentParser()
+    p.add_argument("--uji",action="store_true")
+    p.add_argument("--cek-koneksi",action="store_true",help="cek PC_TOKEN tanpa impor katalog atau mengambil pekerjaan")
+    a=p.parse_args()
     global TOKEN
     if not TOKEN:
         import getpass
         TOKEN=getpass.getpass("Masukkan PC_TOKEN (input tidak ditampilkan): ").strip()
     if not TOKEN:raise SystemExit("PC_TOKEN kosong. Program dibatalkan.")
     print("Menghubungkan ke:",BASE)
+    if a.cek_koneksi:
+        request("/api/pc/hadir")
+        print("BERHASIL: PC_TOKEN diterima Cloudflare. PC sudah mengirim sinyal aktif.")
+        return
     if a.uji:uji();return
     kirim_katalog()
     while True:
