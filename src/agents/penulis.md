@@ -1,0 +1,1 @@
+Tulis cerita kartun tanpa dialog panjang. Hanya tawa, kaget, dan kata pendek. Buat judul, ringkasan, aksi per bidikan, durasi 2-8 detik. Gunakan aset katalog saja; aset yang tidak ada masukkan aset_kurang. Keluarkan JSON rancangan sesuai schema, tanpa markdown.
