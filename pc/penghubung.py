@@ -1,12 +1,18 @@
 """Penghubung Studio Kartun. Python bawaan saja; Blender belum dipasang.""" 
 import argparse, base64, json, os, time, urllib.request, urllib.error
-BASE=os.environ.get("STUDIO_URL","https://studio-kartun.workers.dev")
-TOKEN=os.environ.get("PC_TOKEN","")
+BASE=os.environ.get("STUDIO_URL","https://studio-kartun.syatirkabosu.workers.dev").strip().rstrip("/")
+TOKEN=os.environ.get("PC_TOKEN","").strip()
 ROOT=r"D:\StudioKartun\proyek"
 def request(path,method="POST",data=None):
     raw=json.dumps(data).encode() if data is not None else None
     req=urllib.request.Request(BASE+path,data=raw,method=method,headers={"Authorization":"Bearer "+TOKEN,"Content-Type":"application/json"})
-    with urllib.request.urlopen(req,timeout=30) as r:return json.loads(r.read().decode())
+    try:
+        with urllib.request.urlopen(req,timeout=30) as r:
+            return json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            raise SystemExit("Cloudflare menolak PC_TOKEN (HTTP 401). Periksa secret PC_TOKEN di Cloudflare dan nilai PC_TOKEN pada komputer; keduanya harus sama persis.")
+        raise
 def kirim_katalog():
     path=r"D:\StudioKartun\daftar_aset.txt"
     with open(path,"r",encoding="utf-8") as f:request("/api/pc/katalog","PUT",{"text":f.read()})
@@ -23,7 +29,12 @@ def uji():
     for status,pesan_pct,pesan in stages:request("/api/pc/pekerjaan/"+job["id"]+"/status",data={"status":status,"persen":pesan_pct,"pesan":pesan});print(status,pesan_pct,pesan)
 def main():
     p=argparse.ArgumentParser();p.add_argument("--uji",action="store_true");a=p.parse_args()
-    if not TOKEN:raise SystemExit("Isi variabel lingkungan PC_TOKEN dulu.")
+    global TOKEN
+    if not TOKEN:
+        import getpass
+        TOKEN=getpass.getpass("Masukkan PC_TOKEN (input tidak ditampilkan): ").strip()
+    if not TOKEN:raise SystemExit("PC_TOKEN kosong. Program dibatalkan.")
+    print("Menghubungkan ke:",BASE)
     if a.uji:uji();return
     kirim_katalog()
     while True:
